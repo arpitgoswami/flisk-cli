@@ -15,8 +15,8 @@ function read(relative: string): string {
 }
 
 // The counts a reader sees must be the counts tools/list returns. Both drifted
-// before (#4784): the README promised a tool the server did not list.
-describe("the documented MCP tool counts match the server (#4784)", () => {
+// before (#132): the README promised a tool the server did not list.
+describe("the documented MCP tool counts match the server (#132)", () => {
   const total = TOOL_TABLE.length;
   const readOnly = TOOL_TABLE.filter((tool) => tool.annotations.readOnlyHint === true).length;
 
@@ -41,13 +41,15 @@ describe("the documented MCP tool counts match the server (#4784)", () => {
     }
   });
 
-  it("keeps the read-only list in the agent guide complete", () => {
+  it("keeps the read-only list in the agent guide exact", () => {
     const guide = read("docs/agents/flisk-for-agents.md");
     const readOnlyNames = TOOL_TABLE.filter((tool) => tool.annotations.readOnlyHint === true).map(
       (tool) => tool.name,
     );
-    for (const name of readOnlyNames) {
-      expect(guide, `${name} is listed as read-only`).toContain(`\`${name}\``);
-    }
+    // Compare only the sentence that lists the read-only tools, not every mention in the guide.
+    const match = guide.match(/^The read-only ones change nothing: ([^.]+)\./m);
+    expect(match, "read-only tool list sentence is present").not.toBeNull();
+    const listed = [...(match?.[1] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]).sort();
+    expect(listed).toEqual([...readOnlyNames].sort());
   });
 });
